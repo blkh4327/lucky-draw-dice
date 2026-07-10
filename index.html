@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Draw - Dice Roll</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #14141f, #202030);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin-bottom: 50px;
+            font-size: 2.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            color: #ffd700;
+        }
+
+        /* 3D Scene Wrapper */
+        .scene {
+            width: 200px;
+            height: 200px;
+            perspective: 600px;
+            margin-bottom: 60px;
+        }
+
+        /* The 3D Dice Box */
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transform: rotateX(-22deg) rotateY(45deg); /* Default isometric view */
+        }
+
+        /* Common style for all faces */
+        .cube__face {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 4px solid #fff;
+            border-radius: 20px;
+            line-height: 192px;
+            font-size: 5rem;
+            font-weight: bold;
+            text-align: center;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.4), 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Position faces in 3D space (Z-translate is half of width/height) */
+        .cube__face--A { transform: rotateY(  0deg) translateZ(100px); background-color: #ff5252; }
+        .cube__face--B { transform: rotateY(180deg) translateZ(100px); background-color: #34ace0; }
+        .cube__face--C { transform: rotateY( 90deg) translateZ(100px); background-color: #33d9b2; }
+        .cube__face--D { transform: rotateY(-90deg) translateZ(100px); background-color: #ffb142; }
+        .cube__face--E { transform: rotateX( 90deg) translateZ(100px); background-color: #706fd3; }
+        .cube__face--F { transform: rotateX(-90deg) translateZ(100px); background-color: #ff793f; }
+
+        .btn {
+            background: linear-gradient(135deg, #ffd700, #ffa500);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1e1e2f;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 165, 0, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255, 165, 0, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background: #555;
+            color: #888;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Popup Result Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: #2a2a40;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+            transform: scale(0.7);
+            transition: transform 0.3s ease;
+        }
+
+        .modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .modal .winner {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 20px;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Lucky Draw Dice</h1>
+
+    <div class="scene">
+        <div class="cube" id="cube">
+            <div class="cube__face cube__face--A">A</div>
+            <div class="cube__face cube__face--B">B</div>
+            <div class="cube__face cube__face--C">C</div>
+            <div class="cube__face cube__face--D">D</div>
+            <div class="cube__face cube__face--E">E</div>
+            <div class="cube__face cube__face--F">F</div>
+        </div>
+    </div>
+
+    <button class="btn" id="rollBtn" onclick="rollDice()">ROLL DICE</button>
+
+    <div class="modal" id="resultModal" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>Congratulations!</h2>
+            <p>Your Lucky Letter is</p>
+            <div class="winner" id="winnerText">?</div>
+            <button class="btn" onclick="closeModal()">Awesome!</button>
+        </div>
+    </div>
+
+    <script>
+        const cube = document.getElementById('cube');
+        const rollBtn = document.getElementById('rollBtn');
+        const modal = document.getElementById('resultModal');
+        const winnerText = document.getElementById('winnerText');
+
+        // Target rotation coordinates to bring a specific face cleanly to the front
+        const faceRotations = {
+            'A': { x: 0,    y: 0 },
+            'B': { x: 0,    y: 180 },
+            'C': { x: 0,    y: -90 },
+            'D': { x: 0,    y: 90 },
+            'E': { x: -90,  y: 0 },
+            'F': { x: 90,   y: 0 }
+        };
+
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+        function rollDice() {
+            rollBtn.disabled = true;
+
+            // Pick a random winning letter
+            const randomWinner = letters[Math.floor(Math.random() * letters.length)];
+            const targetRotation = faceRotations[randomWinner];
+
+            // Add multiple extra full spins (360 * 3) for a chaotic rolling effect
+            const extraSpinsX = (Math.floor(Math.random() * 3) + 3) * 360;
+            const extraSpinsY = (Math.floor(Math.random() * 3) + 3) * 360;
+
+            const finalX = targetRotation.x + extraSpinsX;
+            const finalY = targetRotation.y + extraSpinsY;
+
+            // Spin the 3D cube
+            cube.style.transform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+
+            // Wait for 3-second tumbling animation to finish
+            setTimeout(() => {
+                winnerText.textContent = randomWinner;
+                modal.classList.add('show');
+                rollBtn.disabled = false;
+            }, 3000);
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
